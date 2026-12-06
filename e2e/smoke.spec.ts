@@ -98,6 +98,11 @@ test('text to PDF exports a draft and restores it after reload', async ({ page }
   });
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Document text' })).toHaveValue(body);
+
+  await page.getByRole('button', { name: 'Clear draft and reset the editor' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear draft' }).click();
+  await expect(page.getByRole('textbox', { name: 'Document text' })).toHaveValue('');
+  await expect(page.getByLabel('Document name')).toHaveValue('Untitled document');
   await expectNoSeriousViolations(page);
 });
 

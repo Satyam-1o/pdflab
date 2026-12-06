@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Button, PageHeader, Spinner } from '../ui';
+import { Eraser } from 'lucide-react';
+import { Alert, Button, ConfirmDialog, PageHeader, Spinner } from '../ui';
 import PdfPage from '../components/PdfPage';
 import ResultPanel from '../components/ResultPanel';
 import { useLibrary } from '../hooks/useLibrary';
@@ -49,6 +50,7 @@ export default function Write() {
     }
   });
   const [status, setStatus] = useState<'saved' | 'saving'>('saved');
+  const [confirmClear, setConfirmClear] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [previewBlob, setPreviewBlob] = useState<Blob | null>(null);
   const [previewBuilding, setPreviewBuilding] = useState(true);
@@ -137,6 +139,18 @@ export default function Write() {
   function update<K extends keyof Draft>(key: K, value: Draft[K]): void {
     setDraft((previous) => ({ ...previous, [key]: value }));
     setResult(null);
+  }
+
+  function clearDraft(): void {
+    setDraft({ ...DEFAULT });
+    setResult(null);
+    setConfirmClear(false);
+    try {
+      localStorage.removeItem(KEY);
+      localStorage.removeItem(LEGACY_KEY);
+    } catch {
+      // Private mode may block storage; the reset still works this session.
+    }
   }
 
   const exportPdf = () =>
@@ -261,6 +275,14 @@ export default function Write() {
               >
                 {busy && <Spinner />} Export PDF
               </Button>
+              <Button
+                variant="ghost"
+                disabled={busy}
+                aria-label="Clear draft and reset the editor"
+                onClick={() => setConfirmClear(true)}
+              >
+                <Eraser size={14} /> Clear draft
+              </Button>
               <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted">
                 Local export / PDF
               </span>
@@ -324,6 +346,14 @@ export default function Write() {
           <ResultPanel title="PDF created and saved to your Library" items={[result]} />
         </div>
       )}
+      <ConfirmDialog
+        open={confirmClear}
+        title="Clear draft?"
+        message="This removes the current text and resets the document name, paper size, margins and font size. It cannot be undone."
+        confirmLabel="Clear draft"
+        onCancel={() => setConfirmClear(false)}
+        onConfirm={clearDraft}
+      />
     </div>
   );
 }
